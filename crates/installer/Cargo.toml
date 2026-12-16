@@ -13,6 +13,8 @@ onecord-core.workspace = true
 onecord-sdk.workspace = true
 eframe = { version = "0.29", default-features = false, features = ["default_fonts", "glow"] }
 image = { version = "0.25", default-features = false, features = ["gif"] }
+serde_json.workspace = true
+ureq = { version = "2.10", default-features = false, features = ["tls"] }
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.52"

@@ -15,10 +15,10 @@ use std::time::{Duration, Instant};
 fn run_cli(args: &[String]) -> bool {
     let Some(flag) = args.get(1).map(|s| s.as_str()) else { return false; };
     let installs = ops::find_all();
-    let mode = if args.iter().any(|a| a == "--patch") {
-        InstallIntegrationMode::EntryPatch
+    let mode = if args.iter().any(|a| a == "--ifeo") {
+        InstallIntegrationMode::IfeoAdmin
     } else {
-        InstallIntegrationMode::IfeoRedirect
+        InstallIntegrationMode::UserShimVencordStyle
     };
     let report = match flag {
         "--install" => installs.first().map(|t| ops::install(t, mode)).unwrap_or(ops::ActionReport {
@@ -83,7 +83,7 @@ impl InstallerApp {
             .unwrap_or_else(|| "Discord Phoenix не найден в %LOCALAPPDATA%\\Discord\\phoenix-*".into());
         let gif_frames = decode_niko_gif_frames(&cc.egui_ctx, ops::NIKO_GIF_BYTES);
         Self {
-            installs, selected_idx: 0, mode: InstallIntegrationMode::IfeoRedirect,
+            installs, selected_idx: 0, mode: InstallIntegrationMode::UserShimVencordStyle,
             banner_style: BannerStyleMode::Monochrome, status_line, gif_frames,
             frame_idx: 0, last_tick: Instant::now(),
         }
@@ -156,8 +156,8 @@ impl eframe::App for InstallerApp {
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 ui.label("Режим:");
-                ui.radio_value(&mut self.mode, InstallIntegrationMode::IfeoRedirect, "IFEO (рекомендуется)");
-                ui.radio_value(&mut self.mode, InstallIntegrationMode::EntryPatch, "Патч Discord.exe (бэкап)");
+                ui.radio_value(&mut self.mode, InstallIntegrationMode::UserShimVencordStyle, "Без админа (как Vencord)");
+                ui.radio_value(&mut self.mode, InstallIntegrationMode::IfeoAdmin, "IFEO (нужен админ)");
             });
 
             ui.add_space(14.0);

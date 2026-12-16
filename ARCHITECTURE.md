@@ -1,18 +1,18 @@
 # Архитектура OneCord (Discord Phoenix, Windows x64, Rust)
 
-## 1. Правило стилей (строго)
-1. **Внутри самого Discord Phoenix тема клиента никогда не меняется:**
-   - Секция `Settings -> ONECORD` (`OneCord`, `Plugins`, `Themes`, `Updater`, `Backup & Restore`), переключатели, ссылки, кнопки `Quick Actions` и карточки плагинов используют 100% родной стиль Discord (как в оригинальном Vencord).
-   - **Чёрно-белый стиль внутри Discord применяется только к верхнему баннеру-плашке** на странице `OneCord Settings` (слева надпись `OneCord`, справа анимированная гифка Niko на Roomba).
-   - Клик по гифке Niko перекрашивает **только этот баннер** из чёрно-белого в фиолетовую тему OneShot (с цветным Niko) и обратно. Остальной Discord остаётся полностью нетронутым.
-2. **Окно установщика и обновления (`OneCordInstaller.exe`):**
-   - Отдельное окно, которое открывается после запуска `.exe` (**Установить / Удалить / Восстановить / Обновить**), выполнено в строгом чёрно-белом стиле.
+## 1. Установка без прав администратора (по модели Vencord)
+1. Пользователь запускает один файл **`OneCordInstaller.exe`** от обычного пользователя (без UAC и без записи в реестр `HKLM`).
+2. При нажатии **Установить** установщик:
+   - Проверяет свежий релиз `onecord.dll` на GitHub Releases (`menrukCooll/OneCord`) или распаковывает встроенную версию в `%APPDATA%\OneCord\dist`.
+   - Внутри пользовательской папки `%LOCALAPPDATA%\Discord\phoenix-*` переименовывает оригинальный `Discord.exe` в `_Discord.exe` (аналог `app.asar` → `_app.asar` в Vencord) и записывает на место `Discord.exe` лёгкий загрузчик (`onecord-launcher.exe`).
+3. При любом обычном запуске Discord (ярлык, `discord://`, автозапуск, self-restart после обновления) запускается прослойка `Discord.exe`, которая:
+   - Запускает `_Discord.exe` в состоянии `CREATE_SUSPENDED`.
+   - Внедряет `%APPDATA%\OneCord\dist\onecord.dll` через `QueueUserAPC(LoadLibraryW)`.
+   - Возобновляет поток `_Discord.exe` и сразу завершается (0 фоновых процессов).
+4. После автообновления Discord Phoenix (когда появляется новая папка `phoenix-2.0.xxxxx`) пользователь нажимает **Восстановить (Repair)** в `OneCordInstaller.exe` — также без прав администратора.
+5. При нажатии **Удалить (Uninstall)** прослойка удаляется, `_Discord.exe` возвращается в `Discord.exe`, а `%APPDATA%\OneCord\dist` очищается.
 
-## 2. Компоненты Cargo Workspace
-- `crates/sdk`: общие типы, каталог из 20 встроенных плагинов Vencord, права `// @permissions`, токены `BannerStyleMode` (только для баннера с гифкой) и `INSTALLER_PALETTE` (только для окна `.exe`).
-- `crates/core`: сигнатурные локаторы без жёстких оффсетов, fail-safe хуки Gateway (`.data.rel.ro`), HTTP (`ReqwestTransport::send`, `SendFuture::poll`), `SocketSink`, нативные фильтры (`NoTrack`, `SilentTyping`, `ClearURLs`, `NoReplyMention`), ограниченный кэш `MessageLogger`, атомарное сохранение `settings.json`, локальный `Backup & Restore`, манифест совместимости по SHA-256.
-- `crates/runtime`: ленивый `rquickjs` (0 МБ и 0% CPU, пока JS-плагины выключены).
-- `crates/loader` (`onecord.dll`): безопасный `DllMain` без работы в loader lock, `catch_unwind` на границах FFI и режим `--onecord-safe-mode`.
-- `crates/launcher` (`onecord-launcher.exe`): `CreateProcessW(CREATE_SUSPENDED | DEBUG_ONLY_THIS_PROCESS)` + `QueueUserAPC(LoadLibraryW)` + `DebugActiveProcessStop` + `ResumeThread`. Инжектит только при `distribution = "phoenix"`, не трогает Electron `app-1.0.*`, сразу завершается (0 фоновых процессов).
-- `crates/installer` (`OneCordInstaller.exe`): строгий ч/б GUI (`eframe`/`egui`) с покадровой анимацией `niko-roomba.gif` + CLI, 4 кнопки (**Установить / Удалить / Восстановить / Обновить**), режимы **IFEO** (по умолчанию) и **Патч Discord.exe с бэкапом**.
-- `crates/tools`: утилита инспекции локального `Discord.exe` (SHA-256 и проверка якорей).
+## 2. Железное правило стилей
+- Внутри Discord Phoenix тема клиента **никогда не меняется** — вся секция `Settings -> ONECORD` использует родную палитру Discord.
+- Чёрно-белый стиль внутри Discord только у верхнего баннера `OneCord` + гифки Niko; клик по Niko перекрашивает **только этот баннер** в фиолетовую тему OneShot и обратно.
+- Окно `OneCordInstaller.exe` выполнено в строгом чёрно-белом стиле.

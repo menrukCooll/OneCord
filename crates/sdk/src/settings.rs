@@ -6,9 +6,12 @@ use std::collections::BTreeMap;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum InstallIntegrationMode {
+    /// По умолчанию (как Vencord): подмена Discord.exe -> _Discord.exe внутри %LOCALAPPDATA%\Discord\phoenix-*.
+    /// Не требует прав администратора (UAC) и не трогает реестр Windows.
     #[default]
-    IfeoRedirect,
-    EntryPatch,
+    UserShimVencordStyle,
+    /// Опциональный режим: глобальный IFEO-редирект в реестре (требует права администратора один раз).
+    IfeoAdmin,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -44,13 +47,13 @@ impl Default for OneCordSettings {
             );
         }
         Self {
-            schema_version: 2,
+            schema_version: 3,
             banner_style: BannerStyleMode::Monochrome,
             enable_custom_themes: false,
             enable_dev_tools: false,
             safe_mode: false,
             manual_updates_only: true,
-            integration_mode: InstallIntegrationMode::IfeoRedirect,
+            integration_mode: InstallIntegrationMode::UserShimVencordStyle,
             message_logger_max_entries: 1000,
             plugins,
         }
