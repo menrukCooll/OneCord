@@ -40,9 +40,17 @@ impl AppLanguage {
     }
 
     pub fn parse(raw: &str) -> Option<Self> {
-        match raw.trim().to_ascii_lowercase().as_str() {
-            "ru" | "rus" | "russian" | "русский" => Some(Self::Ru),
-            "en" | "eng" | "english" | "английский" => Some(Self::En),
+        let trimmed = raw.trim();
+        let lower_ascii = trimmed.to_ascii_lowercase();
+        let lower_uni = trimmed.to_lowercase();
+        match lower_ascii.as_str() {
+            "ru" | "rus" | "russian" => return Some(Self::Ru),
+            "en" | "eng" | "english" => return Some(Self::En),
+            _ => {}
+        }
+        match lower_uni.as_str() {
+            "русский" => Some(Self::Ru),
+            "английский" => Some(Self::En),
             _ => None,
         }
     }
@@ -225,6 +233,7 @@ mod tests {
         assert_eq!(AppLanguage::parse("EN"), Some(AppLanguage::En));
         assert_eq!(AppLanguage::parse("English"), Some(AppLanguage::En));
         assert_eq!(AppLanguage::parse("Русский"), Some(AppLanguage::Ru));
+        assert_eq!(AppLanguage::parse("русский"), Some(AppLanguage::Ru));
         assert_eq!(AppLanguage::parse("fr"), None);
         assert_eq!(AppLanguage::Ru.toggle(), AppLanguage::En);
         assert_eq!(AppLanguage::En.toggle(), AppLanguage::Ru);
