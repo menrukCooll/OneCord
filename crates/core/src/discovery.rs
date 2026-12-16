@@ -100,10 +100,11 @@ pub fn discover_phoenix_installs(root_override: Option<&Path>) -> Vec<PhoenixIns
                 let backup_exe_path = path.join("_Discord.exe");
                 if exe_path.is_file() || backup_exe_path.is_file() {
                     let is_installed = backup_exe_path.is_file() && is_onecord_shim(&exe_path);
+                    let build_version = version.to_string();
                     installs.push(PhoenixInstallation {
                         discord_root: discord_root.clone(),
                         build_dir: path,
-                        build_version: version.to_string(),
+                        build_version,
                         exe_path,
                         backup_exe_path,
                         distribution_is_phoenix: dist_phoenix,
