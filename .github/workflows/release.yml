@@ -1,0 +1,27 @@
+name: Build & Release OneCord (Windows x64)
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - run: cargo test --workspace
+      - run: cargo build --release --workspace --target x86_64-pc-windows-msvc
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-bundle | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/OneCordInstaller.exe release-bundle/
+          Copy-Item target/x86_64-pc-windows-msvc/release/onecord-launcher.exe release-bundle/
+          Copy-Item target/x86_64-pc-windows-msvc/release/onecord.dll release-bundle/
+          Copy-Item target/x86_64-pc-windows-msvc/release/onecord-tools.exe release-bundle/
+          Compress-Archive -Path release-bundle/* -DestinationPath OneCord-Windows-x64.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneCord-Windows-x64
+          path: OneCord-Windows-x64.zip
