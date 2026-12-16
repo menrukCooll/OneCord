@@ -1,16 +1,18 @@
+use crate::safety::is_telemetry_or_crash_url;
+
 const TRACKING_PARAMS: &[&str] = &[
     "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
-    "fbclid", "gclid", "si", "igshid", "mc_cid", "mc_eid",
+    "fbclid", "gclid", "si", "igshid", "mc_cid", "mc_eid", "ref_src", "spm",
 ];
 
 pub fn should_block_telemetry_url(url: &str) -> bool {
-    let lower = url.to_ascii_lowercase();
-    lower.contains("/science") || lower.contains("/metrics") || lower.contains("sentry.io")
+    is_telemetry_or_crash_url(url)
 }
 
 pub fn should_block_typing_url(url: &str) -> bool {
     let lower = url.to_ascii_lowercase();
-    lower.contains("/channels/") && lower.ends_with("/typing")
+    let path_only = lower.split('?').next().unwrap_or(&lower);
+    path_only.contains("/channels/") && path_only.ends_with("/typing")
 }
 
 pub fn strip_tracking_params(url: &str) -> String {
@@ -59,7 +61,9 @@ mod tests {
     #[test]
     fn filters_work() {
         assert!(should_block_telemetry_url("https://discord.com/api/v9/science"));
+        assert!(should_block_telemetry_url("https://discord.com/api/v9/track"));
         assert!(should_block_typing_url("https://discord.com/api/v9/channels/1/typing"));
+        assert!(should_block_typing_url("https://discord.com/api/v9/channels/1/typing?foo=1"));
         assert_eq!(strip_tracking_params("https://youtu.be/x?v=1&si=abc#t=5"), "https://youtu.be/x?v=1#t=5");
     }
 }

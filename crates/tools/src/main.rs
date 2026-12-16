@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 fn main() {
     let target = std::env::args().nth(1).map(PathBuf::from)
-        .or_else(|| discover_phoenix_installs(None).into_iter().next().map(|i| i.exe_path));
+        .or_else(|| discover_phoenix_installs(None).into_iter().next().map(|i| i.real_discord_exe().to_path_buf()));
     let Some(target) = target else {
         eprintln!("Использование: onecord-tools <путь_к_Discord.exe>");
         std::process::exit(1);

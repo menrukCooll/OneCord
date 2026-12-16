@@ -27,9 +27,6 @@ mod win_entry {
     use windows_sys::Win32::System::LibraryLoader::DisableThreadLibraryCalls;
     use windows_sys::Win32::System::SystemServices::{DLL_PROCESS_ATTACH, DLL_PROCESS_DETACH};
 
-    /// # Safety
-    /// Точка входа Windows DLL (вызывается при APC LoadLibraryW).
-    /// Инициализация выносится в отдельный поток во избежание loader lock deadlock.
     #[no_mangle]
     pub unsafe extern "system" fn DllMain(
         module: HINSTANCE,

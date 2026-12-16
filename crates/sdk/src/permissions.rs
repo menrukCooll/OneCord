@@ -42,7 +42,30 @@ pub fn parse_permissions_header(source: &str) -> BTreeSet<PluginPermission> {
                     set.insert(perm);
                 }
             }
+        } else if let Some(idx) = trimmed.find("permissions") {
+            if let (Some(open), Some(close)) = (trimmed[idx..].find('['), trimmed[idx..].find(']')) {
+                let inside = &trimmed[idx + open + 1..idx + close];
+                for token in inside.split(',') {
+                    let clean = token.trim().trim_matches('"').trim_matches('\'');
+                    if let Some(perm) = PluginPermission::parse(clean) {
+                        set.insert(perm);
+                    }
+                }
+            }
         }
     }
     set
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_export_permissions_array() {
+        let src = "export const permissions = [\"messages\", \"hooks\"];\n";
+        let perms = parse_permissions_header(src);
+        assert!(perms.contains(&PluginPermission::Messages));
+        assert!(perms.contains(&PluginPermission::Hooks));
+    }
 }

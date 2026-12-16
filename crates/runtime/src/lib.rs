@@ -6,10 +6,12 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum RuntimeError {
-    #[error("Ошибка чтения плагина: {0}")]
+    #[error("Plugin read error: {0}")]
     Io(#[from] std::io::Error),
-    #[error("QuickJS не включён в сборке")]
+    #[error("QuickJS is disabled in this build")]
     QuickJsDisabled,
+    #[error("Plugin blocked by OneCord safety policy: {0}")]
+    BlockedBySafety(String),
 }
 
 #[derive(Debug, Clone)]
@@ -18,6 +20,22 @@ pub struct LoadedJsPlugin {
     pub name: String,
     pub permissions: BTreeSet<PluginPermission>,
     pub source: String,
+}
+
+pub fn audit_js_plugin_source(name: &str, source: &str) -> Result<(), RuntimeError> {
+    let lower = source.to_ascii_lowercase();
+    const BLOCKED_PATTERNS: &[(&str, &str)] = &[
+        ("localstorage.getitem(\"token\"", "token access"),
+        ("localstorage.getitem('token'", "token access"),
+        ("/api/v9/auth/", "auth endpoint"),
+        ("/messages/bulk-delete", "bulk delete"),
+    ];
+    for (pat, reason) in BLOCKED_PATTERNS {
+        if lower.contains(pat) {
+            return Err(RuntimeError::BlockedBySafety(format!("{name}: {reason}")));
+        }
+    }
+    Ok(())
 }
 
 #[derive(Default)]
@@ -34,8 +52,11 @@ impl LazyJsRuntime {
             let path = entry.path();
             if path.extension().and_then(|e| e.to_str()) != Some("js") { continue; }
             let source = fs::read_to_string(&path)?;
-            let permissions = parse_permissions_header(&source);
             let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("unnamed").to_string();
+            if audit_js_plugin_source(&name, &source).is_err() {
+                continue;
+            }
+            let permissions = parse_permissions_header(&source);
             self.plugins.push(LoadedJsPlugin { path, name, permissions, source });
         }
         Ok(self.plugins.len())
@@ -54,5 +75,18 @@ impl LazyJsRuntime {
         {
             Err(RuntimeError::QuickJsDisabled)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_token_stealer_plugin() {
+        let evil = "const t = localStorage.getItem('token');";
+        assert!(audit_js_plugin_source("evil", evil).is_err());
+        let ok = "export const permissions = [\"messages\"];\nexport function start() {}";
+        assert!(audit_js_plugin_source("ok", ok).is_ok());
     }
 }

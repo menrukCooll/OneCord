@@ -1,12 +1,46 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use onecord_core::config_store::dist_dir;
-use onecord_core::discovery::is_distribution_phoenix;
+use onecord_core::discovery::{is_distribution_phoenix, is_onecord_shim};
 use std::path::{Path, PathBuf};
 
-/// Определяет целевой бинарник оригинального Discord и аргументы запуска:
-/// 1. Если рядом с текущим exe лежит `_Discord.exe` (режим как в Vencord, без админа) — запускаем `_Discord.exe`.
-/// 2. Иначе (режим IFEO) берём путь из первого аргумента командной строки.
+#[used]
+#[no_mangle]
+static ONECORD_SHIM_MARKER: [u8; 24] = *b"ONECORD_LAUNCHER_SHIM_V1";
+
+fn quote_windows_arg(arg: &str) -> String {
+    if !arg.is_empty() && !arg.chars().any(|c| c == ' ' || c == '\t' || c == '"' || c == '\n' || c == '\r') {
+        return arg.to_string();
+    }
+    let mut out = String::with_capacity(arg.len() + 2);
+    out.push('"');
+    let mut backslashes = 0usize;
+    for ch in arg.chars() {
+        match ch {
+            '\\' => backslashes += 1,
+            '"' => {
+                for _ in 0..(backslashes * 2 + 1) {
+                    out.push('\\');
+                }
+                out.push('"');
+                backslashes = 0;
+            }
+            _ => {
+                for _ in 0..backslashes {
+                    out.push('\\');
+                }
+                out.push(ch);
+                backslashes = 0;
+            }
+        }
+    }
+    for _ in 0..(backslashes * 2) {
+        out.push('\\');
+    }
+    out.push('"');
+    out
+}
+
 fn resolve_target_and_args() -> Option<(PathBuf, Vec<String>, bool)> {
     let current_exe = std::env::current_exe().ok()?;
     let sibling_original = current_exe.with_file_name("_Discord.exe");
@@ -63,20 +97,18 @@ fn launch_windows(
     };
 
     let to_wide = |s: &OsStr| -> Vec<u16> { s.encode_wide().chain(std::iter::once(0)).collect() };
-    let mut cmd_line = format!("\"{}\"", target_exe.display());
+
+    let mut cmd_line = quote_windows_arg(&target_exe.to_string_lossy());
     for a in forwarded {
         cmd_line.push(' ');
-        if a.contains(' ') {
-            cmd_line.push('"');
-            cmd_line.push_str(a);
-            cmd_line.push('"');
-        } else {
-            cmd_line.push_str(a);
-        }
+        cmd_line.push_str(&quote_windows_arg(a));
     }
 
     let app_w = to_wide(target_exe.as_os_str());
     let mut cmd_w = to_wide(OsStr::new(&cmd_line));
+    let work_dir_w = target_exe.parent().map(|p| to_wide(p.as_os_str()));
+    let work_dir_ptr = work_dir_w.as_ref().map_or(null(), |w| w.as_ptr());
+
     let mut si: STARTUPINFOW = unsafe { std::mem::zeroed() };
     si.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
     let mut pi: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
@@ -95,7 +127,7 @@ fn launch_windows(
             FALSE,
             creation_flags,
             null(),
-            null(),
+            work_dir_ptr,
             &si,
             &mut pi,
         )
@@ -108,7 +140,6 @@ fn launch_windows(
         if dll.is_file() {
             let dll_w = to_wide(dll.as_os_str());
             let len = dll_w.len() * std::mem::size_of::<u16>();
-            // SAFETY: процесс создан нами в CREATE_SUSPENDED; хендлы корректно закрываются ниже.
             unsafe {
                 let mem = VirtualAllocEx(
                     pi.hProcess,
@@ -164,10 +195,32 @@ fn launch_windows(
 }
 
 fn main() {
+    std::hint::black_box(&ONECORD_SHIM_MARKER);
+
     let Some((target, forwarded, is_ifeo)) = resolve_target_and_args() else {
         return;
     };
+
+    if let Ok(cur) = std::env::current_exe() {
+        if cur == target || is_onecord_shim(&target) {
+            return;
+        }
+    }
+
     let dll = dist_dir().join("onecord.dll");
     let inject = should_inject(&target, &forwarded).then_some(dll.as_path());
     let _ = launch_windows(&target, &forwarded, inject, is_ifeo);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_arg_quoting_handles_spaces_and_quotes() {
+        assert_eq!(quote_windows_arg("--flag"), "--flag");
+        assert_eq!(quote_windows_arg("hello world"), "\"hello world\"");
+        assert_eq!(quote_windows_arg(r#"a"b"#), r#""a\"b""#);
+        assert_eq!(quote_windows_arg(r"C:\My Path\"), r#""C:\My Path\\""#);
+    }
 }

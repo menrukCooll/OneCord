@@ -1,7 +1,5 @@
 use serde::{Deserialize, Serialize};
 
-/// Состояние ТОЛЬКО карточки-баннера OneCord (где находится гифка Niko).
-/// Тема самого Discord НИКОГДА не меняется этими токенами.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum BannerStyleMode {
@@ -49,8 +47,6 @@ impl BannerTokens {
     }
 }
 
-/// Палитра ОТДЕЛЬНОГО окна OneCordInstaller.exe (GUI загрузки и обновления).
-/// Всегда строгий чёрно-белый стиль.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InstallerMonochromePalette {
     pub bg_window: [u8; 3],

@@ -1,3 +1,5 @@
+use onecord_sdk::i18n::{AppLanguage, SettingsStrings};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OneCordSettingsTab {
     OneCord,
@@ -9,15 +11,21 @@ pub enum OneCordSettingsTab {
 
 impl OneCordSettingsTab {
     pub const ALL: &'static [Self] = &[
-        Self::OneCord, Self::Plugins, Self::Themes, Self::Updater, Self::BackupAndRestore,
+        Self::OneCord,
+        Self::Plugins,
+        Self::Themes,
+        Self::Updater,
+        Self::BackupAndRestore,
     ];
-    pub const fn label(self) -> &'static str {
+
+    pub const fn label(self, lang: AppLanguage) -> &'static str {
+        let s = SettingsStrings::for_lang(lang);
         match self {
-            Self::OneCord => "OneCord",
-            Self::Plugins => "Plugins",
-            Self::Themes => "Themes",
-            Self::Updater => "Updater",
-            Self::BackupAndRestore => "Backup & Restore",
+            Self::OneCord => s.tab_onecord,
+            Self::Plugins => s.tab_plugins,
+            Self::Themes => s.tab_themes,
+            Self::Updater => s.tab_updater,
+            Self::BackupAndRestore => s.tab_backup,
         }
     }
 }

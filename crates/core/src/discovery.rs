@@ -4,6 +4,9 @@ use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
+pub const ONECORD_SHIM_MARKER: &[u8] = b"ONECORD_LAUNCHER_SHIM_V1";
+const MAX_SHIM_SIZE_BYTES: u64 = 16 * 1024 * 1024;
+
 #[derive(Debug, Clone)]
 pub struct PhoenixInstallation {
     pub discord_root: PathBuf,
@@ -15,9 +18,42 @@ pub struct PhoenixInstallation {
     pub is_installed: bool,
 }
 
+impl PhoenixInstallation {
+    pub fn real_discord_exe(&self) -> &Path {
+        if self.backup_exe_path.is_file() && !is_onecord_shim(&self.backup_exe_path) {
+            &self.backup_exe_path
+        } else {
+            &self.exe_path
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 struct LauncherSettingsToml {
     distribution: Option<String>,
+}
+
+pub fn is_onecord_shim(path: &Path) -> bool {
+    let Ok(meta) = fs::metadata(path) else {
+        return false;
+    };
+    if !meta.is_file() || meta.len() > MAX_SHIM_SIZE_BYTES {
+        return false;
+    }
+    let Ok(bytes) = fs::read(path) else {
+        return false;
+    };
+    bytes
+        .windows(ONECORD_SHIM_MARKER.len())
+        .any(|w| w == ONECORD_SHIM_MARKER)
+}
+
+pub fn parse_version_key(version: &str) -> Vec<u64> {
+    version
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|part| !part.is_empty())
+        .filter_map(|part| part.parse::<u64>().ok())
+        .collect()
 }
 
 pub fn default_discord_root() -> Option<PathBuf> {
@@ -40,7 +76,6 @@ pub fn is_distribution_phoenix(discord_root: &Path) -> bool {
         .unwrap_or(false)
 }
 
-/// Находит установленные билды %LOCALAPPDATA%\Discord\phoenix-* (работает от обычного пользователя без прав админа).
 pub fn discover_phoenix_installs(root_override: Option<&Path>) -> Vec<PhoenixInstallation> {
     let Some(discord_root) = root_override
         .map(Path::to_path_buf)
@@ -64,7 +99,7 @@ pub fn discover_phoenix_installs(root_override: Option<&Path>) -> Vec<PhoenixIns
                 let exe_path = path.join("Discord.exe");
                 let backup_exe_path = path.join("_Discord.exe");
                 if exe_path.is_file() || backup_exe_path.is_file() {
-                    let is_installed = backup_exe_path.is_file();
+                    let is_installed = backup_exe_path.is_file() && is_onecord_shim(&exe_path);
                     installs.push(PhoenixInstallation {
                         discord_root: discord_root.clone(),
                         build_dir: path,
@@ -79,7 +114,11 @@ pub fn discover_phoenix_installs(root_override: Option<&Path>) -> Vec<PhoenixIns
         }
     }
 
-    installs.sort_by(|a, b| b.build_version.cmp(&a.build_version));
+    installs.sort_by(|a, b| {
+        parse_version_key(&b.build_version)
+            .cmp(&parse_version_key(&a.build_version))
+            .then_with(|| b.build_version.cmp(&a.build_version))
+    });
     installs
 }
 
@@ -101,4 +140,15 @@ pub fn sha256_file(path: &Path) -> std::io::Result<String> {
         hasher.update(&buf[..n]);
     }
     Ok(hex::encode(hasher.finalize()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numeric_version_sorting_handles_different_digit_lengths() {
+        assert!(parse_version_key("2.0.101321") > parse_version_key("2.0.99999"));
+        assert!(parse_version_key("2.0.101686") > parse_version_key("2.0.101321"));
+    }
 }
