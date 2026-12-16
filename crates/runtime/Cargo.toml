@@ -11,5 +11,4 @@ quickjs = ["dep:rquickjs"]
 [dependencies]
 onecord-sdk.workspace = true
 thiserror.workspace = true
-tracing.workspace = true
 rquickjs = { version = "0.9", optional = true }

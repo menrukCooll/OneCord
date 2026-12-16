@@ -59,8 +59,9 @@ fn launch_windows(target_exe: &Path, forwarded: &[String], inject_dll: Option<&P
                 if !mem.is_null() {
                     let mut written = 0usize;
                     if WriteProcessMemory(pi.hProcess, mem, dll_w.as_ptr().cast(), len, &mut written) != 0 {
-                        let k32 = GetModuleHandleW(to_wide(OsStr::new("kernel32.dll")).as_ptr());
-                        if k32 != 0 {
+                        let k32_w = to_wide(OsStr::new("kernel32.dll"));
+                        let k32 = GetModuleHandleW(k32_w.as_ptr());
+                        if !k32.is_null() {
                             if let Some(proc) = GetProcAddress(k32, b"LoadLibraryW\0".as_ptr()) {
                                 let apc: unsafe extern "system" fn(usize) = std::mem::transmute(proc);
                                 let _ = QueueUserAPC(Some(apc), pi.hThread, mem as usize);
