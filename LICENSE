@@ -1,0 +1,11 @@
+GNU GENERAL PUBLIC LICENSE
+Version 3, 29 June 2007
+
+OneCord — a native client modification for Discord Phoenix (Windows x64).
+Licensed under GPL-3.0-or-later.
+
+Third-party architectural references & compatibility attributions:
+- Vencord (Vendicated/Vencord) — GPL-3.0-or-later
+- Sunbird (sunbird-tools/sunbird) — EUPL-1.2 (compatible with GPLv3)
+- ProtonnCord Phoenix (ProtonDev-sys/protonncord-phoenix) — GPL-3.0
+- Vencord-Phoenix (Swagi-REDACTED/Vencord-Phoenix) — GPL-3.0

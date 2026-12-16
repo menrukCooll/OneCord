@@ -1,0 +1,12 @@
+[package]
+name = "onecord-tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "onecord-tools"
+path = "src/main.rs"
+
+[dependencies]
+onecord-core.workspace = true

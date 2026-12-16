@@ -1,0 +1,21 @@
+[package]
+name = "onecord-loader"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "onecord"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+onecord-core.workspace = true
+onecord-sdk.workspace = true
+tracing.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_LibraryLoader",
+    "Win32_System_SystemServices",
+] }
