@@ -48,18 +48,3 @@ OneCord работает непосредственно внутри проце�
 - `crates/tools` — утилита для проверки SHA-256 и поиска якорей в локальном `Discord.exe`.
 
 ---
-
-## Важные примечания
-
-- Модификация клиента нарушает Условия использования Discord (Terms of Service) — используйте на своё усмотрение.
-- Из-за механизма нативной инъекции и настройки IFEO защитник Windows может выдавать ложное срабатывание на неподписанные сборки.
-
----
-
-## Благодарности и лицензия
-
-Проект распространяется под лицензией **GPL-3.0-or-later**. При проектировании учитывались наработки открытых проектов:
-- [Vencord](https://github.com/Vendicated/Vencord) (`GPL-3.0-or-later`)
-- [Sunbird](https://github.com/sunbird-tools/sunbird) (`EUPL-1.2`)
-- [ProtonnCord Phoenix](https://github.com/ProtonDev-sys/protonncord-phoenix) (`GPL-3.0`)
-- [Vencord-Phoenix](https://github.com/Swagi-REDACTED/Vencord-Phoenix) (`GPL-3.0`)
